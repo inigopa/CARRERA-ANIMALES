@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Carrera">
+<meta name="format-detection" content="telephone=no">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
+<title>Carrera de animales</title>
+<style>
+  :root { color-scheme: light; --bg: #fdf6e3; --fg: #333; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body {
+    margin: 0; font-family: "Baloo 2", "Chalkboard SE", "Comic Sans MS", system-ui, -apple-system, sans-serif;
+    background: var(--bg); color: var(--fg); min-height: 100%;
+    overflow-x: hidden;
+  }
+  button { -webkit-appearance: none; appearance: none; touch-action: manipulation; font-family: inherit; color: inherit; }
+  button:focus-visible { outline: 3px solid #f39c12; outline-offset: 2px; }
+  input { -webkit-appearance: none; appearance: none; }
+  .wrap {
+    max-width: 900px; margin: 0 auto; padding-block: 16px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  [hidden] { display: none !important; }
+  h1 { text-align: center; margin: 8px 0 16px; font-size: 2rem; }
+  h2 { font-size: 1.2rem; margin: 18px 0 8px; }
+  .card { background: #fff; border-radius: 18px; padding: 16px; box-shadow: 0 3px 10px rgba(0,0,0,.08); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
+  .opt {
+    border: 3px solid #e3d9c2; background: #fffdf7; border-radius: 14px; padding: 8px;
+    text-align: center; cursor: pointer; font-size: 1rem; font-family: inherit; color: #333;
+  }
+  .opt svg { width: 80px; height: 54px; display: block; margin: 0 auto 4px; }
+  .opt.sel { border-color: #f39c12; background: #fff3d6; transform: scale(1.04); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill {
+    border: 3px solid #e3d9c2; background: #fffdf7; border-radius: 999px; padding: 8px 16px;
+    cursor: pointer; font-size: 1.05rem; font-family: inherit; color: #333;
+  }
+  .pill.sel { border-color: #f39c12; background: #fff3d6; }
+  .players { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+  .player { border: 2px solid #eee4cf; border-radius: 14px; padding: 8px; background: #fffdf7; }
+  .player .top { display: flex; align-items: center; gap: 8px; }
+  .player .pic { width: 60px; height: 40px; flex: none; }
+  .player .pic svg { width: 100%; height: 100%; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .sw {
+    width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(0,0,0,.25);
+    cursor: pointer; padding: 0; position: relative;
+  }
+  .sw.sel { box-shadow: 0 0 0 3px #fff, 0 0 0 6px #333; }
+  .sw.taken { opacity: .35; }
+  .player input {
+    flex: 1; min-width: 0; font-size: 17px; padding: 8px 10px; border-radius: 10px;
+    border: 2px solid #e3d9c2; font-family: inherit; background: #fff; color: #333;
+  }
+  .big {
+    display: block; width: 100%; margin-top: 20px; padding: 16px; font-size: 1.5rem; font-family: inherit;
+    background: #27ae60; color: #fff; border: none; border-radius: 16px; cursor: pointer;
+    box-shadow: 0 4px 0 #1e8449;
+  }
+  .big:active { transform: translateY(3px); box-shadow: 0 1px 0 #1e8449; }
+
+  /* Pista */
+  .track {
+    position: relative; background: #8bc34a; border-radius: 18px; padding: 10px 0;
+    overflow: hidden; box-shadow: inset 0 0 0 6px #689f38;
+  }
+  .lane { position: relative; height: 74px; border-bottom: 3px dashed rgba(255,255,255,.6); }
+  .lane:last-child { border-bottom: none; }
+  .lane .tag {
+    position: absolute; left: 8px; top: 4px; font-size: .85rem; padding: 2px 8px; border-radius: 8px;
+    color: #fff; font-weight: bold; text-shadow: 0 1px 2px rgba(0,0,0,.7); z-index: 2; white-space: nowrap;
+    border: 1px solid rgba(0,0,0,.3);
+  }
+  .runner { position: absolute; top: 14px; left: 0; width: 84px; height: 56px; will-change: transform; }
+  .runner svg { width: 100%; height: 100%; }
+  .runner.go svg { animation: bob .28s infinite alternate ease-in-out; }
+  @keyframes bob { from { transform: translateY(0) rotate(-3deg); } to { transform: translateY(-5px) rotate(3deg); } }
+  .finish {
+    position: absolute; top: 0; bottom: 0; right: 14px; width: 18px; z-index: 1;
+    background-image:
+      linear-gradient(45deg, #000 25%, transparent 25%, transparent 75%, #000 75%),
+      linear-gradient(45deg, #000 25%, transparent 25%, transparent 75%, #000 75%);
+    background-color: #fff; background-size: 12px 12px; background-position: 0 0, 6px 6px;
+  }
+  .start { position: absolute; top: 0; bottom: 0; left: 92px; width: 4px; background: rgba(255,255,255,.8); }
+  .hud { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 1.2rem; }
+  .countdown {
+    position: fixed; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 9rem; font-weight: bold; color: #e74c3c; background: rgba(253,246,227,.6); z-index: 20;
+    text-shadow: 0 6px 0 #fff;
+  }
+  .winner {
+    text-align: center; margin-top: 16px; padding: 18px; border-radius: 18px;
+    background: #fff; box-shadow: 0 3px 10px rgba(0,0,0,.1);
+  }
+  .winner .name { font-size: 2.2rem; font-weight: bold; }
+  .winner svg { width: 150px; height: 100px; }
+  .secret { margin-top: 18px; border: 2px dashed #e3d9c2; border-radius: 14px; padding: 4px 12px; background: #fffdf7; }
+  .secret summary { cursor: pointer; font-size: 1.05rem; padding: 8px 0; color: #777; list-style: none; }
+  .secret summary::-webkit-details-marker { display: none; }
+  .secret[open] summary { color: #333; }
+  .secret p { margin: 0 0 8px; font-size: .9rem; color: #777; }
+  .secret .row { padding-bottom: 10px; }
+  .pill .dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 6px;
+    vertical-align: -1px; border: 1px solid rgba(0,0,0,.3); }
+  .podium { list-style: none; margin: 14px auto 0; padding: 0; max-width: 420px; display: flex; flex-direction: column; gap: 6px; }
+  .podium li {
+    display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-radius: 12px;
+    background: #fdf6e3; text-align: left; animation: pop .35s ease-out;
+  }
+  .podium li.first { background: #fff3c4; }
+  .podium .pos { width: 40px; flex: none; font-size: 1.4rem; font-weight: 800; text-align: center; }
+  .podium .mini { width: 54px; height: 36px; flex: none; }
+  .podium .mini svg { width: 100%; height: 100%; }
+  .podium .who { flex: 1; min-width: 0; font-size: 1.15rem; font-weight: 700; overflow-wrap: anywhere; }
+  .podium .time { flex: none; font-size: .95rem; color: #777; font-variant-numeric: tabular-nums; }
+  .waiting { margin-top: 8px; color: #777; }
+  @keyframes pop { from { transform: scale(.85); opacity: .3; } to { transform: scale(1); opacity: 1; } }
+  .btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
+  .btns button {
+    font-family: inherit; font-size: 1.15rem; padding: 12px 20px; border-radius: 14px; border: none; cursor: pointer;
+    color: #fff; background: #3498db; box-shadow: 0 4px 0 #2471a3;
+  }
+  .btns button.alt { background: #95a5a6; box-shadow: 0 4px 0 #707b7c; }
+  .confetti { position: fixed; top: -20px; width: 10px; height: 14px; z-index: 30; pointer-events: none; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+  @media (prefers-reduced-motion: reduce) { .runner.go svg { animation: none; } }
+  @media (max-width: 480px) { h1 { font-size: 1.6rem; } .countdown { font-size: 6.5rem; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🏁 ¡Carrera de animales! 🏁</h1>
+
+  <!-- CONFIGURACIÓN -->
+  <div id="setup" class="card">
+    <h2>1. Elige el animal</h2>
+    <div class="grid" id="animals"></div>
+
+    <h2>2. ¿Cuántos corren?</h2>
+    <div class="row" id="counts"></div>
+
+    <h2>3. Nombres de los corredores</h2>
+    <div class="players" id="players"></div>
+
+    <h2>4. ¿Cuánto dura la carrera?</h2>
+    <div class="row" id="durations"></div>
+
+    <details class="secret" id="secret">
+      <summary>🔒 Elegir ganador (opcional)</summary>
+      <p>Déjalo en «Al azar» para que gane cualquiera. Si eliges a alguien, ganará esa persona.</p>
+      <div class="row" id="winnerPick"></div>
+    </details>
+
+    <button class="big" id="startBtn">¡A correr! 🏃</button>
+  </div>
+
+  <!-- CARRERA -->
+  <div id="race" hidden>
+    <div class="hud">
+      <span id="raceTitle"></span>
+      <span>⏱️ <b id="clock">0.0</b> s</span>
+    </div>
+    <div class="track" id="track"></div>
+    <div class="winner" id="winner" hidden>
+      <div>🏆 ¡Ha ganado! 🏆</div>
+      <div id="winnerPic"></div>
+      <div class="name" id="winnerName"></div>
+      <ol class="podium" id="podium"></ol>
+      <div class="waiting" id="waiting">Esperando a que lleguen los demás…</div>
+      <div class="btns" id="endBtns" hidden>
+        <button id="againBtn">🔁 Otra carrera</button>
+        <button class="alt" id="backBtn">⚙️ Cambiar opciones</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="countdown" id="countdown" hidden></div>
+
+<script>
+/* ---------- Dibujos sencillos (SVG) mirando a la derecha ---------- */
+const DARK = "#333";
+const draw = {
+  camello: c => `
+    <svg viewBox="0 0 90 60">
+      <rect x="22" y="38" width="5" height="18" fill="${c}" stroke="${DARK}" stroke-width="1.5"/>
+      <rect x="32" y="38" width="5" height="18" fill="${c}" stroke="${DARK}" stroke-width="1.5"/>
+      <rect x="50" y="38" width="5" height="18" fill="${c}" stroke="${DARK}" stroke-width="1.5"/>
+      <rect x="60" y="38" width="5" height="18" fill="${c}" stroke="${DARK}" stroke-width="1.5"/>
+      <path d="M16 40 Q16 26 26 26 Q30 12 38 24 Q44 10 52 24 Q66 24 68 36 Q68 44 58 44 L24 44 Q16 44 16 40Z" fill="${c}" stroke="${DARK}" stroke-width="2"/>
+      <path d="M64 32 L72 14 L80 14" fill="none" stroke="${c}" stroke-width="8" stroke-linecap="round"/>
+      <path d="M64 32 L72 14 L80 14" fill="none" stroke="${DARK}" stroke-width="1" stroke-linecap="round" opacity=".3"/>
+      <ellipse cx="80" cy="15" rx="7" ry="5" fill="${c}" stroke="${DARK}" stroke-width="2"/>
+      <circle cx="81" cy="13" r="1.6" fill="${DARK}"/>
+      <path d="M16 34 Q10 36 11 44" fill="none" stroke="${DARK}" stroke-width="2"/>
+    </svg>`,
+  tortuga: c => `
+    <svg viewBox="0 0 90 60">
+      <ellipse cx="26" cy="48" rx="6" ry="5" fill="#9ccc65" stroke="${DARK}" stroke-width="1.5"/>
+      <ellipse cx="56" cy="48" rx="6" ry="5" fill="#9ccc65" stroke="${DARK}" stroke-width="1.5"/>
+      <path d="M12 44 L8 42" stroke="${DARK}" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="74" cy="38" r="9" fill="#9ccc65" stroke="${DARK}" stroke-width="2"/>
+      <circle cx="77" cy="35" r="1.8" fill="${DARK}"/>
+      <path d="M12 46 Q12 14 41 14 Q70 14 70 46 Z" fill="${c}" stroke="${DARK}" stroke-width="2"/>
+      <path d="M26 46 L30 28 L52 28 L56 46 M30 28 L41 16 L52 28" fill="none" stroke="${DARK}" stroke-width="1.5" opacity=".5"/>
+    </svg>`,
+  perro: c => `
+    <svg viewBox="0 0 90 60">
+      <rect x="22" y="36" width="6" height="20" rx="2" fill="${c}" stroke="${DARK}" stroke-width="1.5"/>
+      <rect x="52" y="36" width="6" height="20" rx="2" fill="${c}" stroke="${DARK}" stroke-width="1.5"/>
+      <path d="M16 30 Q6 20 10 12" fill="none" stroke="${DARK}" stroke-width="4" stroke-linecap="round"/>
+      <rect x="14" y="24" width="50" height="18" rx="9" fill="${c}" stroke="${DARK}" stroke-width="2"/>
+      <circle cx="70" cy="22" r="11" fill="${c}" stroke="${DARK}" stroke-width="2"/>
+      <ellipse cx="80" cy="25" rx="6" ry="4" fill="${c}" stroke="${DARK}" stroke-width="2"/>
+      <circle cx="85" cy="24" r="2" fill="${DARK}"/>
+      <circle cx="72" cy="18" r="1.8" fill="${DARK}"/>
+      <ellipse cx="64" cy="20" rx="4" ry="9" fill="${DARK}" opacity=".55" transform="rotate(20 64 20)"/>
+    </svg>`,
+  caballo: c => `
+    <svg viewBox="0 0 90 60">
+      <rect x="18" y="36" width="5" height="21" fill="${c}" stroke="${DARK}" stroke-width="1.5"/>
+      <rect x="28" y="36" width="5" height="21" fill="${c}" stroke="${DARK}" stroke-width="1.5"/>
+      <rect x="50" y="36" width="5" height="21" fill="${c}" stroke="${DARK}" stroke-width="1.5"/>
+      <rect x="58" y="36" width="5" height="21" fill="${c}" stroke="${DARK}" stroke-width="1.5"/>
+      <path d="M14 28 Q4 32 6 48" fill="none" stroke="${DARK}" stroke-width="5" stroke-linecap="round"/>
+      <rect x="12" y="22" width="54" height="20" rx="10" fill="${c}" stroke="${DARK}" stroke-width="2"/>
+      <path d="M58 26 L68 6 L78 10 L66 30 Z" fill="${c}" stroke="${DARK}" stroke-width="2"/>
+      <path d="M66 6 L86 14 L84 22 L72 18 Z" fill="${c}" stroke="${DARK}" stroke-width="2"/>
+      <path d="M60 24 L66 6 L62 8 L57 22" fill="${DARK}" opacity=".6"/>
+      <circle cx="76" cy="12" r="1.6" fill="${DARK}"/>
+    </svg>`,
+  conejo: c => `
+    <svg viewBox="0 0 90 60">
+      <ellipse cx="54" cy="12" rx="4" ry="12" fill="${c}" stroke="${DARK}" stroke-width="2" transform="rotate(-15 54 12)"/>
+      <ellipse cx="62" cy="12" rx="4" ry="12" fill="${c}" stroke="${DARK}" stroke-width="2" transform="rotate(10 62 12)"/>
+      <ellipse cx="36" cy="40" rx="22" ry="15" fill="${c}" stroke="${DARK}" stroke-width="2"/>
+      <circle cx="14" cy="36" r="6" fill="#fff" stroke="${DARK}" stroke-width="2"/>
+      <ellipse cx="44" cy="53" rx="10" ry="4" fill="${c}" stroke="${DARK}" stroke-width="2"/>
+      <circle cx="60" cy="30" r="12" fill="${c}" stroke="${DARK}" stroke-width="2"/>
+      <circle cx="64" cy="27" r="1.8" fill="${DARK}"/>
+      <circle cx="71" cy="32" r="2" fill="#e91e63"/>
+    </svg>`,
+  caracol: c => `
+    <svg viewBox="0 0 90 60">
+      <path d="M8 52 L72 52 Q80 52 80 44 L80 34" fill="#f5deb3" stroke="${DARK}" stroke-width="2"/>
+      <path d="M8 52 Q8 46 20 46 L72 46" fill="#f5deb3" stroke="none"/>
+      <line x1="76" y1="34" x2="72" y2="20" stroke="${DARK}" stroke-width="2"/>
+      <line x1="80" y1="34" x2="84" y2="20" stroke="${DARK}" stroke-width="2"/>
+      <circle cx="72" cy="19" r="2.5" fill="${DARK}"/><circle cx="84" cy="19" r="2.5" fill="${DARK}"/>
+      <circle cx="40" cy="30" r="20" fill="${c}" stroke="${DARK}" stroke-width="2"/>
+      <path d="M40 30 m0 -4 a4 4 0 1 1 -4 4 a8 8 0 1 1 8 8 a12 12 0 1 1 -12 -12" fill="none" stroke="${DARK}" stroke-width="2" opacity=".6"/>
+    </svg>`
+};
+const ANIMALS = [
+  { id: "camello", name: "Camellos" },
+  { id: "tortuga", name: "Tortugas" },
+  { id: "perro",   name: "Perros" },
+  { id: "caballo", name: "Caballos" },
+  { id: "conejo",  name: "Conejos" },
+  { id: "caracol", name: "Caracoles" }
+];
+const COLORS = [
+  { name: "Rojo",     hex: "#e74c3c" },
+  { name: "Azul",     hex: "#3498db" },
+  { name: "Amarillo", hex: "#f1c40f" },
+  { name: "Morado",   hex: "#9b59b6" },
+  { name: "Naranja",  hex: "#e67e22" },
+  { name: "Rosa",     hex: "#ff6fb5" },
+  { name: "Verde",    hex: "#27ae60" },
+  { name: "Celeste",  hex: "#7fd3f7" },
+  { name: "Marrón",   hex: "#8d6e63" },
+  { name: "Blanco",   hex: "#fafafa" },
+  { name: "Negro",    hex: "#3a3a3a" }
+];
+const DURATIONS = [5, 10, 20, 30, 60];
+
+/* ---------- Estado ---------- */
+const state = {
+  animal: "camello", count: 4, duration: 10,
+  names: ["", "", "", "", "", ""],
+  colors: [0, 1, 2, 3, 4, 5],  // índice de COLORS elegido por cada corredor
+  winner: -1                   // -1 = al azar; si no, índice del corredor que debe ganar
+};
+
+/* ---------- Pantalla de opciones ---------- */
+const $ = id => document.getElementById(id);
+
+function renderAnimals() {
+  $("animals").innerHTML = ANIMALS.map(a =>
+    `<button class="opt ${a.id === state.animal ? "sel" : ""}" data-id="${a.id}">${draw[a.id]("#f39c12")}${a.name}</button>`
+  ).join("");
+  $("animals").querySelectorAll(".opt").forEach(b => b.onclick = () => { state.animal = b.dataset.id; renderAnimals(); renderPlayers(); });
+}
+function renderCounts() {
+  $("counts").innerHTML = [2,3,4,5,6].map(n =>
+    `<button class="pill ${n === state.count ? "sel" : ""}" data-n="${n}">${n}</button>`).join("");
+  $("counts").querySelectorAll(".pill").forEach(b => b.onclick = () => { state.count = +b.dataset.n; if (state.winner >= state.count) state.winner = -1; renderCounts(); renderPlayers(); });
+}
+function renderPlayers() {
+  const active = state.colors.slice(0, state.count);
+  $("players").innerHTML = active.map((ci, i) => {
+    const c = COLORS[ci];
+    const sw = COLORS.map((k, j) =>
+      `<button class="sw ${j === ci ? "sel" : ""} ${j !== ci && active.includes(j) ? "taken" : ""}"
+        style="background:${k.hex}" title="${k.name}" data-i="${i}" data-c="${j}"></button>`).join("");
+    return `<div class="player">
+      <div class="top"><span class="pic">${draw[state.animal](c.hex)}</span>
+      <input value="${state.names[i].replace(/"/g, "&quot;")}" data-i="${i}" maxlength="18" placeholder="${c.name}"></div>
+      <div class="swatches">${sw}</div></div>`;
+  }).join("");
+  $("players").querySelectorAll("input").forEach(inp => inp.oninput = () => { state.names[+inp.dataset.i] = inp.value; renderWinnerPick(); });
+  $("players").querySelectorAll(".sw").forEach(b => b.onclick = () => {
+    const i = +b.dataset.i, c = +b.dataset.c;
+    // Si otro corredor ya tiene ese color, se intercambian
+    const other = state.colors.slice(0, state.count).indexOf(c);
+    if (other !== -1 && other !== i) state.colors[other] = state.colors[i];
+    state.colors[i] = c;
+    renderPlayers();
+  });
+  renderWinnerPick();
+}
+function renderWinnerPick() {
+  const opts = [`<button class="pill ${state.winner === -1 ? "sel" : ""}" data-w="-1">🎲 Al azar</button>`]
+    .concat(state.colors.slice(0, state.count).map((ci, i) => {
+      const c = COLORS[ci], n = (state.names[i] || "").trim() || c.name;
+      return `<button class="pill ${state.winner === i ? "sel" : ""}" data-w="${i}"><span class="dot" style="background:${c.hex}"></span>${escapeHtml(n)}</button>`;
+    }));
+  $("winnerPick").innerHTML = opts.join("");
+  $("winnerPick").querySelectorAll(".pill").forEach(b => b.onclick = () => { state.winner = +b.dataset.w; renderWinnerPick(); });
+}
+function renderDurations() {
+  $("durations").innerHTML = DURATIONS.map(d =>
+    `<button class="pill ${d === state.duration ? "sel" : ""}" data-d="${d}">${d} s</button>`).join("");
+  $("durations").querySelectorAll(".pill").forEach(b => b.onclick = () => { state.duration = +b.dataset.d; renderDurations(); });
+}
+
+/* ---------- Carrera ---------- */
+let racers = [], raf = null, startTime = 0, laneWidth = 0;
+
+// Recorrido aleatorio: avances irregulares que suman 1 (para adelantamientos)
+function makePath() {
+  const steps = 14, inc = [];
+  for (let i = 0; i < steps; i++) inc.push(0.3 + Math.random() * 1.4);
+  const total = inc.reduce((a, b) => a + b, 0);
+  const pts = [0]; let acc = 0;
+  inc.forEach(v => { acc += v; pts.push(acc / total); });
+  return pts;
+}
+function posAt(path, f) { // f = fracción de tiempo 0..1
+  if (f >= 1) return 1;
+  const x = f * (path.length - 1), i = Math.floor(x), t = x - i;
+  return path[i] + (path[i + 1] - path[i]) * t;
+}
+
+function setupRace() {
+  // Ganador: el elegido en "Elegir ganador" o, si está en «Al azar», cualquiera con la misma probabilidad
+  const winner = state.winner >= 0 && state.winner < state.count ? state.winner : Math.floor(Math.random() * state.count);
+  const T = state.duration;
+  // Llegadas del resto: tiempos distintos y escalonados después del ganador
+  const gaps = [];
+  for (let k = 0; k < state.count - 1; k++) gaps.push(0.04 + Math.random() * 0.05);
+  gaps.sort(() => Math.random() - 0.5);
+  let accum = 1, others = gaps.map(g => (accum += g));
+  others.sort(() => Math.random() - 0.5);
+  racers = state.colors.slice(0, state.count).map(ci => COLORS[ci]).map((c, i) => ({
+    color: c.hex,
+    name: (state.names[i] || "").trim() || c.name,
+    finish: i === winner ? T : T * others.pop(),
+    path: makePath(),
+    winner: i === winner
+  }));
+  const animalName = ANIMALS.find(a => a.id === state.animal).name;
+  $("raceTitle").textContent = `Carrera de ${animalName.toLowerCase()}`;
+  $("track").innerHTML = `<div class="start"></div><div class="finish"></div>` + racers.map((r, i) =>
+    `<div class="lane"><span class="tag" style="background:${r.color}">${escapeHtml(r.name)}</span>
+     <div class="runner" id="run${i}">${draw[state.animal](r.color)}</div></div>`).join("");
+  $("clock").textContent = "0.0";
+  $("winner").hidden = true;
+  $("podium").innerHTML = "";
+  $("endBtns").hidden = true;
+  $("waiting").hidden = false;
+  laneWidth = $("track").clientWidth - 84 - 30;
+  racers.forEach((r, i) => $("run" + i).style.transform = `translateX(0px)`);
+}
+
+function escapeHtml(s) { return s.replace(/[&<>"]/g, ch => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[ch])); }
+
+function countdown(done) {
+  const el = $("countdown"); el.hidden = false;
+  const seq = ["3", "2", "1", "¡YA!"]; let k = 0;
+  (function next() {
+    if (k >= seq.length) { el.hidden = true; done(); return; }
+    el.textContent = seq[k++]; setTimeout(next, 750);
+  })();
+}
+
+function run() {
+  racers.forEach((r, i) => $("run" + i).classList.add("go"));
+  startTime = performance.now();
+  const T = state.duration;
+  const last = Math.max(...racers.map(r => r.finish));
+  let announced = false;
+  racers.forEach(r => r.arrived = false);
+  function frame(now) {
+    const t = Math.min((now - startTime) / 1000, last);
+    laneWidth = $("track").clientWidth - 84 - 30;
+    racers.forEach((r, i) => {
+      const p = posAt(r.path, t / r.finish);
+      $("run" + i).style.transform = `translateX(${p * laneWidth}px)`;
+      if (!r.arrived && t >= r.finish) { r.arrived = true; $("run" + i).classList.remove("go"); addArrival(r); }
+    });
+    $("clock").textContent = Math.min(t, T).toFixed(1);
+    if (!announced && t >= T) { announced = true; showWinner(); }
+    if (t < last) raf = requestAnimationFrame(frame);
+    else allArrived();
+  }
+  raf = requestAnimationFrame(frame);
+}
+
+let arrivalCount = 0;
+function addArrival(r) {
+  arrivalCount++;
+  const medals = ["🥇", "🥈", "🥉"];
+  const li = document.createElement("li");
+  if (arrivalCount === 1) li.className = "first";
+  li.innerHTML = `<span class="pos">${medals[arrivalCount - 1] || arrivalCount + "º"}</span>
+    <span class="mini">${draw[state.animal](r.color)}</span>
+    <span class="who" style="color:${r.color === "#fafafa" ? "#333" : r.color}">${escapeHtml(r.name)}</span>
+    <span class="time">${r.finish.toFixed(1)} s</span>`;
+  $("podium").appendChild(li);
+}
+function allArrived() {
+  $("waiting").hidden = true;
+  $("endBtns").hidden = false;
+  try { $("winner").scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) { $("winner").scrollIntoView(); }
+  releaseWake();
+}
+function showWinner() {
+  const w = racers.find(r => r.winner);
+  $("winnerPic").innerHTML = draw[state.animal](w.color);
+  $("winnerName").textContent = w.name;
+  $("winnerName").style.color = w.color === "#fafafa" ? "#333" : w.color;
+  $("winner").hidden = false;
+  confetti();
+}
+
+function confetti() {
+  const cols = ["#e74c3c","#3498db","#f1c40f","#27ae60","#9b59b6","#e67e22"];
+  for (let i = 0; i < 80; i++) {
+    const d = document.createElement("div");
+    d.className = "confetti";
+    d.style.left = Math.random() * 100 + "vw";
+    d.style.background = cols[i % cols.length];
+    d.style.animation = `fall ${2 + Math.random() * 2}s linear ${Math.random() * .8}s forwards`;
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 5000);
+  }
+}
+
+function startRace() {
+  cancelAnimationFrame(raf);
+  if (document.activeElement) document.activeElement.blur(); // cierra el teclado del iPhone
+  $("setup").hidden = true;
+  $("race").hidden = false;
+  arrivalCount = 0;
+  setupRace();
+  try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) { window.scrollTo(0, 0); }
+  keepAwake();
+  countdown(run);
+}
+
+$("startBtn").onclick = startRace;
+$("againBtn").onclick = startRace;
+$("backBtn").onclick = () => { cancelAnimationFrame(raf); releaseWake(); $("race").hidden = true; $("setup").hidden = false; };
+
+/* Mantener la pantalla encendida durante la carrera (si el navegador lo permite) */
+let wake = null;
+async function keepAwake() { try { if ("wakeLock" in navigator) wake = await navigator.wakeLock.request("screen"); } catch (e) {} }
+function releaseWake() { try { if (wake) wake.release(); } catch (e) {} wake = null; }
+
+/* Recalcular la pista al girar el móvil */
+window.addEventListener("resize", () => {
+  if ($("race").hidden || !racers.length) return;
+  laneWidth = $("track").clientWidth - 84 - 30;
+});
+
+renderAnimals(); renderCounts(); renderPlayers(); renderDurations();
+</script>
+</body>
+</html>
